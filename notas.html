@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Sistema de Notas — Live Universidad </title>
+  <meta name="description" content="Interfaz + API simulada para gestionar estudiantes, materias y notas.">
+
+  <style>
+    :root{
+      --primary:#067a23;
+      --primary-600:#098813;
+      --bg:#eef6ff;
+      --card:#ffffff;
+      --muted:#64748b;
+      --success:#0f9d58;
+      --danger:#d62828;
+      --radius:12px;
+      --shadow: 0 8px 24px rgba(8,42,99,0.08);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#f4f9ff);color:#04293a;padding:24px}
+    .container{max-width:1100px;margin:0 auto}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:58px;height:58px;border-radius:14px;background:linear-gradient(135deg,var(--primary),var(--primary-600));color:white;display:grid;place-items:center;font-weight:700;font-size:20px;box-shadow:var(--shadow)}
+    h1{margin:0;font-size:18px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    .nav{display:flex;gap:8px}
+    .btn{background:var(--primary);color:white;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600;box-shadow:0 8px 18px rgba(11,87,208,0.12)}
+    .btn.ghost{background:transparent;color:var(--primary);border:1px solid rgba(11,87,208,0.12);box-shadow:none}
+    .layout{display:grid;grid-template-columns:340px 1fr;gap:20px}
+    @media (max-width:920px){.layout{grid-template-columns:1fr}}
+    .card{background:var(--card);padding:18px;border-radius:var(--radius);box-shadow:var(--shadow)}
+    .sidebar .card{position:sticky;top:20px}
+    .search{display:flex;gap:8px;margin-bottom:12px}
+    input[type="search"]{flex:1;padding:10px;border-radius:10px;border:1px solid #e8f2ff;background:#fbfdff}
+    .student-list{display:flex;flex-direction:column;gap:8px;max-height:520px;overflow:auto;padding-right:6px}
+    .student-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;border:1px solid #f1f6ff;background:linear-gradient(180deg,#fff,#fbfdff)}
+    .student-name{font-weight:700}
+    .small{font-size:13px;color:var(--muted)}
+    /* main content */
+    .main-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+    .form-row{display:flex;gap:12px;margin-bottom:12px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    select,input[type="number"],input[type="text"],input[type="email"]{width:100%;padding:10px;border-radius:10px;border:1px solid #eaf3ff;background:#fbfdff}
+    table{width:100%;border-collapse:collapse;margin-top:10px}
+    th,td{padding:12px;border-bottom:1px solid #f1f5fb;text-align:left}
+    th{font-weight:800;color:var(--muted);font-size:13px}
+    .alert{padding:10px 12px;border-radius:10px;margin-bottom:12px;font-weight:700}
+    .alert.error{background:rgba(214,40,40,0.08);color:var(--danger);border:1px solid rgba(214,40,40,0.12)}
+    .alert.success{background:rgba(15,157,88,0.08);color:var(--success);border:1px solid rgba(15,157,88,0.12)}
+    .meta-box{background:linear-gradient(180deg,#ffffff,#f8fbff);padding:12px;border-radius:10px;border:1px solid #eef6ff}
+    footer{text-align:center;color:var(--muted);margin-top:18px;font-size:13px}
+    .muted{color:var(--muted)}
+    .kbd{background:#f1f8ff;padding:6px 8px;border-radius:8px;border:1px solid #e6f0ff;font-weight:700;color:var(--primary)}
+    .log{max-height:120px;overflow:auto;padding:8px;border-radius:8px;background:#fbfdff;border:1px solid #edf6ff;font-size:13px}
+    .tag{display:inline-block;padding:6px 10px;border-radius:999px;border:1px solid rgba(11,87,208,0.12);font-weight:700;color:var(--primary)}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">UN</div>
+        <div>
+          <h1>Sistema de Notas — Live Universidad</h1>
+          <p class="lead">Interfaz</p>
+        </div>
+      </div>
+      <div class="nav">
+        <button class="btn" data-link="#/">Inicio</button>
+        <button class="btn ghost" data-link="#/registrar">Registrar Nota</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- SIDEBAR: estudiantes -->
+      <aside class="sidebar">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <div>
+              <strong>Estudiantes</strong>
+              <div class="small">Selecciona para ver sus notas</div>
+            </div>
+            <div class="kbd">API</div>
+          </div>
+
+          <div class="search">
+            <input type="search" id="searchStudent" placeholder="Buscar estudiante..." />
+            <button class="btn ghost" id="refreshBtn">Actualizar</button>
+          </div>
+
+          <div id="studentsList" class="student-list">
+            <div class="small" style="text-align:center;padding:18px">Cargando...</div>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="card">
+          <strong>Registro rápido</strong>
+          <p class="small">También puedes crear estudiante o materia para probar.</p>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <input id="quickName" type="text" placeholder="Nombre estudiante" style="flex:1;padding:8px;border-radius:8px;border:1px solid #eaf3ff">
+            <button class="btn ghost" id="addStudentBtn">Agregar</button>
+          </div>
+          <div style="height:8px"></div>
+          <div style="display:flex;gap:8px">
+            <input id="quickMateria" type="text" placeholder="Nombre materia" style="flex:1;padding:8px;border-radius:8px;border:1px solid #eaf3ff">
+            <button class="btn ghost" id="addMateriaBtn">Agregar</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MAIN -->
+      <section>
+        <div id="view"></div>
+
+        <div style="height:12px"></div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <strong>Registro de actividad</strong>
+              <div class="small">Cada acción emula una petición: GET /estudiantes, POST /notas, etc.</div>
+            </div>
+            <div class="tag">API</div>
+          </div>
+          <div style="height:8px"></div>
+          <div id="apiLog" class="log"><em class="muted">No hay actividad aún.</em></div>
+        </div>
+
+        <footer>
+        Demo educativo 
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script>
+  
+
+  const DB = {
+    estudiantes: [
+      { id: 1, nombre: "Juan Pérez" },
+      { id: 2, nombre: "María López" },
+      { id: 3, nombre: "Carlos Ramos" }
+    ],
+    materias: [
+      { id: 1, nombre: "Matemáticas" },
+      { id: 2, nombre: "Programación" },
+      { id: 3, nombre: "Historia" }
+    ],
+    notas: [
+    ],
+    _nextId: { estudiantes: 4, materias: 4, notas: 1 }
+  };
+
+  // Log UI
+  function apiLog(msg){
+    const box = document.getElementById('apiLog');
+    const time = new Date().toLocaleTimeString();
+    if(box.innerHTML.trim().includes('No hay actividad')) box.innerHTML = '';
+    const p = document.createElement('div');
+    p.style.marginBottom = '6px';
+    p.innerHTML = `<strong>${time}</strong> — ${escapeHtml(msg)}`;
+    box.prepend(p);
+  }
+
+  function delay(){ return new Promise(r => setTimeout(r, 80 + Math.random()*220)); }
+
+  const api = {
+    getEstudiantes: async () => {
+      await delay();
+      apiLog('GET /estudiantes → 200');
+      // devolver copia
+      return JSON.parse(JSON.stringify(DB.estudiantes));
+    },
+    getMaterias: async () => {
+      await delay();
+      apiLog('GET /materias → 200');
+      return JSON.parse(JSON.stringify(DB.materias));
+    },
+    postNota: async (payload) => {
+      await delay();
+      // validaciones obligatorias:
+      // payload: { estudiante_id, materia_id, nota }
+      const eId = Number(payload.estudiante_id ?? payload.estudianteId ?? payload.estudiante);
+      const mId = Number(payload.materia_id ?? payload.materiaId ?? payload.materia);
+      const nota = payload.nota !== undefined ? Number(payload.nota) : null;
+
+      // nota vacía
+      if(nota === null || nota === '' || Number.isNaN(nota)) {
+        apiLog(`POST /notas → 400 (La nota no puede estar vacía)`);
+        const err = { status:400, error:'La nota no puede estar vacía.' };
+        throw err;
+      }
+
+      // rango
+      if(nota < 0 || nota > 100) {
+        apiLog(`POST /notas → 400 (La nota debe estar entre 0 y 100)`);
+        const err = { status:400, error:'La nota debe estar entre 0 y 100.' };
+        throw err;
+      }
+
+      // estudiante existe
+      const estudiante = DB.estudiantes.find(s => s.id === eId);
+      if(!estudiante){
+        apiLog(`POST /notas → 400 (El estudiante no existe: id=${eId})`);
+        const err = { status:400, error:'El estudiante no existe.' };
+        throw err;
+      }
+
+      // materia existe
+      const materia = DB.materias.find(m => m.id === mId);
+      if(!materia){
+        apiLog(`POST /notas → 400 (La materia no existe: id=${mId})`);
+        const err = { status:400, error:'La materia no existe.' };
+        throw err;
+      }
+
+      // registrar
+      const newNota = { id: DB._nextId.notas++, estudianteId:eId, materiaId:mId, nota };
+      DB.notas.push(newNota);
+      apiLog(`POST /notas → 201 (Nota registrada: estudiante=${eId}, materia=${mId}, nota=${nota})`);
+      return { message:'Nota registrada correctamente.', nota: newNota };
+    },
+    getNotasEstudiante: async (id) => {
+      await delay();
+      const eId = Number(id);
+      const estudiante = DB.estudiantes.find(s => s.id === eId);
+      if(!estudiante){
+        apiLog(`GET /notas/estudiante/${eId} → 404 (Estudiante no existe)`);
+        const err = { status:404, error:'El estudiante no existe.' };
+        throw err;
+      }
+      const notas = DB.notas.filter(n => n.estudianteId === eId)
+                    .map(n => {
+                      const mat = DB.materias.find(m => m.id === n.materiaId);
+                      return { materia: mat ? mat.nombre : 'Materia no encontrada', nota: n.nota };
+                    });
+      const promedio = notas.length ? (notas.reduce((s,x)=>s+x.nota,0)/notas.length) : 0;
+      apiLog(`GET /notas/estudiante/${eId} → 200 (count=${notas.length}, promedio=${promedio.toFixed(2)})`);
+      return { estudiante: estudiante.nombre, notas, promedio: Number(promedio.toFixed(2)) };
+    },
+    // util: create estudiante / materia
+    createEstudiante: async (nombre) => {
+      await delay();
+      const nuevo = { id: DB._nextId.estudiantes++, nombre };
+      DB.estudiantes.push(nuevo);
+      apiLog(`POST /estudiantes → 201 (creado id=${nuevo.id})`);
+      return nuevo;
+    },
+    createMateria: async (nombre) => {
+      await delay();
+      const nuevo = { id: DB._nextId.materias++, nombre };
+      DB.materias.push(nuevo);
+      apiLog(`POST /materias → 201 (creada id=${nuevo.id})`);
+      return nuevo;
+    }
+  };
+
+  /*******************************
+}   *******************************/
+  function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]); }
+
+  function navigateTo(hash){ location.hash = hash; }
+  document.querySelectorAll('[data-link]').forEach(b=>b.addEventListener('click', ()=> navigateTo(b.getAttribute('data-link'))));
+
+  // --- render home
+  async function renderHome(){
+    const view = document.getElementById('view');
+    view.innerHTML = `<div class="card">
+      <div class="main-header">
+        <div>
+          <h2 style="margin:0">Panel principal</h2>
+          <div class="small">Listados y resumen rápido</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn" onclick="navigateTo('#/registrar')">Registrar Nota</button>
+          <button class="btn ghost" id="btnReload">Recargar datos</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 320px;gap:16px">
+        <div>
+          <div class="meta-box">
+            <strong>Resumen general</strong>
+            <div style="display:flex;gap:12px;margin-top:8px">
+              <div style="flex:1">
+                <div class="small">Estudiantes</div>
+                <div id="countStudents" style="font-size:20px;font-weight:800">—</div>
+              </div>
+              <div style="flex:1">
+                <div class="small">Materias</div>
+                <div id="countMaterias" style="font-size:20px;font-weight:800">—</div>
+              </div>
+              <div style="flex:1">
+                <div class="small">Notas totales</div>
+                <div id="countNotas" style="font-size:20px;font-weight:800">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div class="card">
+            <strong>Estudiantes</strong>
+            <div style="height:8px"></div>
+            <div id="tableStudentsArea">Cargando estudiantes...</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <strong>Materias</strong>
+            <div style="height:8px"></div>
+            <div id="tableMateriasArea">Cargando materias...</div>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div class="card">
+            <strong>Últimas notas</strong>
+            <div style="height:8px"></div>
+            <div id="lastNotesArea" class="small">Sin notas aún</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+    document.getElementById('btnReload').addEventListener('click', loadHomeData);
+    await loadHomeData();
+  }
+
+  async function loadHomeData(){
+    // cargar estudiantes y materias y notas summary
+    try{
+      const [est, mat] = await Promise.all([api.getEstudiantes(), api.getMaterias()]);
+      const countStudents = est.length, countMaterias = mat.length;
+      document.getElementById('countStudents').textContent = countStudents;
+      document.getElementById('countMaterias').textContent = countMaterias;
+      // estudiantes table
+      const tbody = ['<table><thead><tr><th>Nombre</th><th class="small">Acción</th></tr></thead><tbody>'];
+      est.forEach(s => {
+        tbody.push(`<tr><td>${escapeHtml(s.nombre)}<div class="small">ID: ${s.id}</div></td><td><button class="btn ghost" onclick="navigateTo('#/estudiante/${s.id}')">Ver Notas</button></td></tr>`);
+      });
+      tbody.push('</tbody></table>');
+      document.getElementById('tableStudentsArea').innerHTML = tbody.join('');
+      // materias list
+      const matHtml = ['<ul style="padding-left:16px;margin:0">'];
+      mat.forEach(m => matHtml.push(`<li>${escapeHtml(m.nombre)} <div class="small">ID: ${m.id}</div></li>`));
+      matHtml.push('</ul>');
+      document.getElementById('tableMateriasArea').innerHTML = matHtml.join('');
+      // last notes
+      const allNotes = DB.notas.slice().reverse().slice(0,6);
+      if(allNotes.length===0){ document.getElementById('lastNotesArea').innerHTML = '<div class="small muted">No hay notas registradas.</div>'; }
+      else {
+        document.getElementById('lastNotesArea').innerHTML = '<table><thead><tr><th>Estudiante</th><th>Materia</th><th>Nota</th></tr></thead><tbody>' +
+          allNotes.map(n=>{
+            const est = DB.estudiantes.find(s=>s.id===n.estudianteId)?.nombre || '—';
+            const mat = DB.materias.find(m=>m.id===n.materiaId)?.nombre || '—';
+            return `<tr><td>${escapeHtml(est)}</td><td>${escapeHtml(mat)}</td><td>${n.nota}</td></tr>`;
+          }).join('') + '</tbody></table>';
+      }
+      document.getElementById('countNotas').textContent = DB.notas.length;
+      // also re-render sidebar students
+      renderSidebarStudents(est);
+    }catch(e){
+      console.error(e);
+    }
+  }
+
+  // --- render registrar nota
+  async function renderRegistrar(){
+    const view = document.getElementById('view');
+    view.innerHTML = `<div class="card">
+      <div class="main-header">
+        <div>
+          <h2 style="margin:0">Registrar Nota</h2>
+          <div class="small">Completa el formulario y guarda la nota (validaciones incluidas).</div>
+        </div>
+        <div>
+          <button class="btn ghost" onclick="navigateTo('#/')">Volver</button>
+        </div>
+      </div>
+
+      <form id="formNota" novalidate>
+        <div class="form-row">
+          <div style="flex:1">
+            <label>Estudiante</label>
+            <select id="selEstudiante"><option>Cargando...</option></select>
+          </div>
+          <div style="flex:1">
+            <label>Materia</label>
+            <select id="selMateria"><option>Cargando...</option></select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div style="flex:1">
+            <label>Nota (0 - 100)</label>
+            <input id="inpNota" type="number" min="0" max="100" step="0.1" placeholder="Ej: 85">
+            <div class="small">Se permiten décimas (se guardan como número). No vacío, entre 0 y 100.</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+          <button type="submit" class="btn">Guardar</button>
+          <button type="button" class="btn ghost" id="cancelReg">Cancelar</button>
+        </div>
+        <div id="formMsg" style="margin-top:12px"></div>
+      </form>
+    </div>`;
+
+    document.getElementById('cancelReg').addEventListener('click', ()=> navigateTo('#/'));
+    // llenar selects
+    const [est, mat] = await Promise.all([api.getEstudiantes(), api.getMaterias()]);
+    const selE = document.getElementById('selEstudiante');
+    selE.innerHTML = '<option value="">-- Selecciona estudiante --</option>' + est.map(s=>`<option value="${s.id}">${escapeHtml(s.nombre)}</option>`).join('');
+    const selM = document.getElementById('selMateria');
+    selM.innerHTML = '<option value="">-- Selecciona materia --</option>' + mat.map(m=>`<option value="${m.id}">${escapeHtml(m.nombre)}</option>`).join('');
+
+    document.getElementById('formNota').addEventListener('submit', async (ev)=>{
+      ev.preventDefault();
+      const estudiante_id = document.getElementById('selEstudiante').value;
+      const materia_id = document.getElementById('selMateria').value;
+      const notaVal = document.getElementById('inpNota').value;
+      const msgBox = document.getElementById('formMsg');
+      msgBox.innerHTML = '';
+
+      // validaciones cliente
+      if(!estudiante_id){ msgBox.innerHTML = '<div class="alert error">Selecciona un estudiante.</div>'; return; }
+      if(!materia_id){ msgBox.innerHTML = '<div class="alert error">Selecciona una materia.</div>'; return; }
+      if(notaVal === '' || notaVal === null){ msgBox.innerHTML = '<div class="alert error">La nota no puede estar vacía.</div>'; return; }
+      const n = Number(notaVal);
+      if(Number.isNaN(n) || n < 0 || n > 100){ msgBox.innerHTML = '<div class="alert error">La nota debe ser un número entre 0 y 100.</div>'; return; }
+
+      // enviar a api simulada
+      try{
+        const resp = await api.postNota({ estudiante_id:Number(estudiante_id), materia_id:Number(materia_id), nota:n });
+        msgBox.innerHTML = '<div class="alert success">'+escapeHtml(resp.message)+'</div>';
+        // actualizar datos globales
+        await loadHomeData();
+        // redirigir a detalle estudiante después de breve pausa
+        setTimeout(()=> navigateTo(`#/estudiante/${estudiante_id}`), 700);
+      }catch(err){
+        msgBox.innerHTML = `<div class="alert error">${escapeHtml(err.error || 'Error al registrar')}</div>`;
+      }
+    });
+  }
+
+  // --- render notas por estudiante
+  async function renderEstudiante(id){
+    const view = document.getElementById('view');
+    view.innerHTML = `<div class="card"><div class="small center">Cargando...</div></div>`;
+    try{
+      const data = await api.getNotasEstudiante(id);
+      view.innerHTML = `<div class="card">
+        <div class="main-header">
+          <div>
+            <h2 style="margin:0">${escapeHtml(data.estudiante)}</h2>
+            <div class="small">ID: ${id}</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn" onclick="navigateTo('#/registrar')">Registrar Nota</button>
+            <button class="btn ghost" onclick="navigateTo('#/')">Volver</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">
+          <div class="meta-box">
+            <div class="small">Promedio general</div>
+            <div style="font-weight:800;font-size:22px">${data.promedio.toFixed(2)}</div>
+            <div class="small">Total notas: ${data.notas.length}</div>
+          </div>
+        </div>
+
+        <div>
+          <table>
+            <thead><tr><th>Materia</th><th>Nota</th></tr></thead>
+            <tbody>
+              ${data.notas.length ? data.notas.map(n => `<tr><td>${escapeHtml(n.materia)}</td><td>${n.nota}</td></tr>`).join('') : `<tr><td colspan="2" class="small muted">Este estudiante no tiene notas registradas.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+    }catch(err){
+      const viewEl = document.getElementById('view');
+      viewEl.innerHTML = `<div class="card"><div class="alert error">${escapeHtml(err.error || 'Error al cargar')}</div><div style="height:8px"></div><button class="btn" onclick="navigateTo('#/')">Volver</button></div>`;
+    }
+  }
+
+  // Sidebar students render & search
+  function renderSidebarStudents(list){
+    const container = document.getElementById('studentsList');
+    container.innerHTML = '';
+    if(!list || list.length===0){ container.innerHTML = '<div class="small" style="text-align:center;padding:20px">No hay estudiantes</div>'; return; }
+    list.forEach(s => {
+      const item = document.createElement('div'); item.className = 'student-item';
+      item.innerHTML = `<div><div class="student-name">${escapeHtml(s.nombre)}</div><div class="small">ID: ${s.id}</div></div>
+        <div style="display:flex;gap:8px"><button class="btn ghost" onclick="navigateTo('#/estudiante/${s.id}')">Ver</button></div>`;
+      container.appendChild(item);
+    });
+  }
+
+  // quick add handlers
+  document.getElementById('addStudentBtn').addEventListener('click', async ()=>{
+    const name = document.getElementById('quickName').value.trim();
+    if(!name){ alert('Ingresa nombre de estudiante'); return; }
+    await api.createEstudiante(name);
+    document.getElementById('quickName').value = '';
+    await loadHomeData();
+  });
+  document.getElementById('addMateriaBtn').addEventListener('click', async ()=>{
+    const name = document.getElementById('quickMateria').value.trim();
+    if(!name){ alert('Ingresa nombre de materia'); return; }
+    await api.createMateria(name);
+    document.getElementById('quickMateria').value = '';
+    await loadHomeData();
+  });
+
+  // search
+  document.getElementById('searchStudent').addEventListener('input', (e)=>{
+    const q = e.target.value.trim().toLowerCase();
+    const result = DB.estudiantes.filter(s => s.nombre.toLowerCase().includes(q) || String(s.id)===q);
+    renderSidebarStudents(result);
+  });
+  document.getElementById('refreshBtn').addEventListener('click', ()=> loadHomeData());
+
+  // Router
+  async function route(){
+    const hash = location.hash || '#/';
+    if(hash === '#/' || hash === ''){ await renderHome(); }
+    else if(hash.startsWith('#/registrar')){ await renderRegistrar(); }
+    else if(hash.startsWith('#/estudiante/')){ const id = hash.split('/')[2]; await renderEstudiante(id); }
+    else { document.getElementById('view').innerHTML = '<div class="card"><h3>404</h3><p>Página no encontrada.</p></div>'; }
+  }
+
+  window.addEventListener('hashchange', route);
+  window.addEventListener('load', async ()=>{
+    await route();
+  });
+  </script>
+</body>
+</html>
